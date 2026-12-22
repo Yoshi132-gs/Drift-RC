@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DRIFT RC v1.0.4</title>
+<title>DRIFT RC v1.0.5</title>
 <style>
 :root{color-scheme:dark;--bg:#080d13;--panel:#101923;--line:#263646;--cyan:#62e6e0;--muted:#91a4b7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5fb;font-family:Inter,"Noto Sans JP",system-ui,sans-serif}
@@ -28,7 +28,7 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid #345064;backgro
 </section>
 <section id="menu">
  <div class="top"><div class="logo">DRIFT RC / GARAGE</div><div><span id="playerName"></span>　<button id="logout">ログアウト</button></div></div>
- <div class="hero"><div class="logo">FREE RUNNING / BUILD 0.1</div><h1>FIND YOUR<br>DRIFT LINE.</h1><p class="muted">まずはフリー走行。マシンの挙動とコースの感覚をつかもう。</p><button class="primary" id="start">フリー走行を開始 →</button></div>
+ <div class="hero"><div class="logo">FREE RUNNING / BUILD 0.1</div><h1>FIND YOUR<br>DRIFT LINE.</h1><p class="muted">まずはフリー走行。マシンの挙動とコースの感覚をつかもう。</p><div class="actions"><button class="primary" id="start">フリー走行を開始 →</button><button id="steerMode">操作設定：2キー（A / D）</button></div></div>
  <div class="stats"><div class="stat"><strong id="level">1</strong><small>PLAYER LEVEL</small></div><div class="stat"><strong id="xp">0</strong><small>EXPERIENCE XP</small></div><div class="stat"><strong id="credits">0</strong><small>CREDITS</small></div></div>
  <p class="muted" style="margin-top:28px">現在は初期テスト版です。車両セッティング、複数路面、報酬システムは今後追加します。</p>
 </section>
@@ -37,7 +37,7 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid #345064;backgro
  <div class="hud"><div class="hudbox"><div class="logo">DRIFT RC / FREE RUN</div><small id="sessionUser">DRIVER</small></div><div class="hudbox" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>km/h</small></div><small id="surface">CONCRETE / TEST TRACK</small></div><button id="exitGame">EXIT</button></div>
  <div id="notice">画面をクリックしてマウス操作を開始</div>
  <div class="controlsHud"><div class="meterHead"><span>アクセル / BACK</span><span class="meterValue" id="throttleValue">0%</span></div><div class="throttleTrack"><div class="throttleCenter"></div><div class="throttleFill forward" id="throttleForward"></div><div class="throttleFill reverse" id="throttleReverse"></div></div><div class="meterHead"><span>STEERING</span><span class="meterValue" id="steerValue">0°</span></div><div class="steerTrack"><div class="steerCenter"></div><div class="steerPointer" id="steerPointer"></div></div><div class="steerEnds"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div></div>
- <div class="help"><b>操作方法</b><br>マウス上下移動：アクセル／バック（停止位置を維持）<br>A：左強　S：左弱　D：右強　F：右弱<br>マウスを止めると現在の入力を維持。ESCでマウスロック解除。</div>
+ <div class="help"><b>操作方法</b><br>マウス上下移動：アクセル／バック（停止位置を維持）<br><span id="steerHelp">A：左　D：右</span><br>マウスを止めると現在の入力を維持。ESCでマウスロック解除。</div>
 </section>
 </div>
 <script type="module">
@@ -50,7 +50,7 @@ import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from 'https://www.gstati
 const firebaseConfig={apiKey:"AIzaSyA79Eo1dja_NGgNFNGrMBlLYC7ih8ScAJs",authDomain:"drift-rc.firebaseapp.com",projectId:"drift-rc",storageBucket:"drift-rc.firebasestorage.app",messagingSenderId:"948458492717",appId:"1:948458492717:web:7e75bbdfdf6f79982bb9a4",measurementId:"G-7W71W67ZV1"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
-let currentUser=null,playerData=null,game=null;
+let currentUser=null,playerData=null,game=null,steerMode="two";
 function authEmail(handle){return handle.slice(1).toLowerCase()+"@players.drift-rc.invalid"}
 function validHandle(v){return /^@[a-zA-Z0-9_-]{3,24}$/.test(v)}
 async function saveProfile(user,handle,isNew=false){
@@ -79,6 +79,13 @@ function showMenu(){
  $("level").textContent=playerData?.level||1;$("xp").textContent=playerData?.xp||0;$("credits").textContent=playerData?.credits||0;
 }
 $("logout").onclick=async()=>{await signOut(auth);currentUser=null;playerData=null;$("menu").style.display="none";$("auth").style.display="grid"};
+function updateSteerModeUI(){
+ const four=steerMode==="four";
+ $("steerMode").textContent=four?"操作設定：4キー（A / S / D / F）":"操作設定：2キー（A / D）";
+ $("steerHelp").textContent=four?"A：左強　S：左弱　D：右強　F：右弱":"A：左　D：右";
+}
+$("steerMode").onclick=()=>{steerMode=steerMode==="two"?"four":"two";updateSteerModeUI()};
+updateSteerModeUI();
 $("start").onclick=async()=>{if(!currentUser)return;try{await startGame()}catch(e){alert("ゲームの初期化に失敗しました: "+e.message)}};
 $("exitGame").onclick=()=>{if(game){game.renderer.dispose();game=null}$("game").style.display="none";$("menu").style.display="block"};
 
@@ -169,7 +176,7 @@ async function startGame(){
  const fixedCamera=new THREE.Vector3(0,12,24);
  function animate(t){
   if(!game)return;const dt=Math.min((t-lastTime)/1000||1/60,.033);lastTime=t;
-  steerTarget=keys.has("KeyA")?-.85:keys.has("KeyS")?-.38:keys.has("KeyD")?.85:keys.has("KeyF")?.38:0;
+  if(steerMode==="four"){steerTarget=keys.has("KeyA")?-.85:keys.has("KeyS")?-.38:keys.has("KeyD")?.85:keys.has("KeyF")?.38:0}else{steerTarget=keys.has("KeyA")?-.85:keys.has("KeyD")?.85:0}
   steer=THREE.MathUtils.damp(steer,steerTarget,4.8,dt);
   const rot=rb.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);
   const lv=rb.linvel(),vel=new THREE.Vector3(lv.x,lv.y,lv.z),long=vel.dot(forward),side=vel.dot(right);
