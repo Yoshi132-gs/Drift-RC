@@ -100,8 +100,9 @@ async function startGame(){
  for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.05),lineMat);dash.position.set(Math.cos(a)*18.5,.04,Math.sin(a)*10.8);dash.rotation.y=-a;scene.add(dash)}
  const world=new RAPIER.World({x:0,y:0,z:0});world.timestep=1/60;
  const barrierMat=new THREE.MeshStandardMaterial({color:0xe7e8e1,roughness:.8});
- function barrier(x,z,sx,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,.55,sz),barrierMat);m.position.set(x,.28,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.28,z));world.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,.275,sz/2).setFriction(.85).setRestitution(.12),wallBody)}
- for(let i=0;i<48;i++){let a=i/48*Math.PI*2;barrier(Math.cos(a)*23,Math.sin(a)*15,1.2,.38)}
+ function barrier(x,z,length,yaw){const m=new THREE.Mesh(new THREE.BoxGeometry(length,.62,.48),barrierMat);m.position.set(x,.31,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.31,z).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,.31,.24).setFriction(1.05).setRestitution(.02),wallBody)}
+ // Tangential wall segments overlap slightly to avoid gaps around the oval.
+ for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=23*Math.cos(a),z=15*Math.sin(a);const tx=-23*Math.sin(a),tz=15*Math.cos(a);const yaw=Math.atan2(-tz,tx);barrier(x,z,2.65,yaw)}
  const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.18).setAngularDamping(1.2).setCanSleep(false));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
  const car=new THREE.Group();scene.add(car);
@@ -131,7 +132,7 @@ async function startGame(){
   const power=throttle>=0?17:12;
   rb.applyImpulse({x:forward.x*throttle*power*dt,y:0,z:forward.z*throttle*power*dt},true);
   const lateral=-side*1.9;rb.applyImpulse({x:right.x*lateral*dt,y:0,z:right.z*lateral*dt},true);
-  const yawRate=steer*THREE.MathUtils.clamp(Math.abs(long)/4,0,1.7);
+  const yawRate=-steer*THREE.MathUtils.clamp(Math.abs(long)/4,0,1.7);
   rb.applyTorqueImpulse({x:0,y:yawRate*1.7*dt,z:0},true);
   world.step();
   const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.35,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
