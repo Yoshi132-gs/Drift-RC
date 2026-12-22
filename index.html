@@ -91,7 +91,8 @@ async function startGame(){
  const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,250);
  scene.add(new THREE.HemisphereLight(0xe5f5ff,0x53604c,2));
  const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-18,28,12);sun.castShadow=true;scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);\n const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.22,0));world.createCollider(RAPIER.ColliderDesc.cuboid(90,.1,90).setFriction(1.1),floorBody);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.22,0));world.createCollider(RAPIER.ColliderDesc.cuboid(90,.1,90).setFriction(1.1),floorBody);
  // Oval practice surface
  const outer=new THREE.Shape();outer.absellipse(0,0,23,15,0,Math.PI*2,false,0);
  const hole=new THREE.Path();hole.absellipse(0,0,14,7,0,Math.PI*2,true,0);outer.holes.push(hole);
