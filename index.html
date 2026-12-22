@@ -36,7 +36,8 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid #345064;backgro
  <canvas id="view"></canvas>
  <div class="hud"><div class="hudbox"><div class="logo">DRIFT RC / FREE RUN</div><small id="sessionUser">DRIVER</small></div><div class="hudbox" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>km/h</small></div><small id="surface">CONCRETE / TEST TRACK</small></div><button id="exitGame">EXIT</button></div>
  <div id="notice">画面をクリックしてマウス操作を開始</div>
- <div class="controlsHud"><div class="meterHead"><span>アクセル / BACK</span><span class="meterValue" id="throttleValue">0%</span></div><div class="throttleTrack"><div class="throttleCenter"></div><div class="throttleFill forward" id="throttleForward"></div><div class="throttleFill reverse" id="throttleReverse"></div></div><div class="meterHead"><span>STEERING</span><span class="meterValue" id="steerValue">0°</span></div><div class="steerTrack"><div class="steerCenter"></div><div class="steerPointer" id="steerPointer"></div></div><div class="steerEnds"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div></div>\n <div class="help"><b>操作方法</b><br>マウス上下移動：アクセル／バック（停止位置を維持）<br>A：左強　S：左弱　D：右強　F：右弱<br>マウスを止めると現在の入力を維持。ESCでマウスロック解除。</div>
+ <div class="controlsHud"><div class="meterHead"><span>アクセル / BACK</span><span class="meterValue" id="throttleValue">0%</span></div><div class="throttleTrack"><div class="throttleCenter"></div><div class="throttleFill forward" id="throttleForward"></div><div class="throttleFill reverse" id="throttleReverse"></div></div><div class="meterHead"><span>STEERING</span><span class="meterValue" id="steerValue">0°</span></div><div class="steerTrack"><div class="steerCenter"></div><div class="steerPointer" id="steerPointer"></div></div><div class="steerEnds"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div></div>
+ <div class="help"><b>操作方法</b><br>マウス上下移動：アクセル／バック（停止位置を維持）<br>A：左強　S：左弱　D：右強　F：右弱<br>マウスを止めると現在の入力を維持。ESCでマウスロック解除。</div>
 </section>
 </div>
 <script type="module">
@@ -137,7 +138,8 @@ async function startGame(){
   // Wheels rotate with speed; front wheels steer visually.
   for(let i=0;i<wheels.length;i++){wheels[i].rotation.x+=long*dt*2.4;if(i<2)wheels[i].rotation.y=steer*.42}
   const target=new THREE.Vector3(p.x,0,p.z);camera.position.copy(fixedCamera);camera.lookAt(target.x,target.y+.35,target.z);
-  $("speed").textContent=Math.round(Math.abs(long)*3.6);\n  const throttlePct=Math.round(Math.abs(throttle)*100);$("throttleValue").textContent=(throttle>0?"ACCEL ":throttle<0?"BACK ":"")+throttlePct+"%";$("throttleForward").style.width=(throttle>0?throttle*50:0)+"%";$("throttleReverse").style.width=(throttle<0?-throttle*50:0)+"%";$("steerValue").textContent=Math.round(steer*30)+"°";$("steerPointer").style.left=(50+steer/0.85*46)+"%";
+  $("speed").textContent=Math.round(Math.abs(long)*3.6);
+  const throttlePct=Math.round(Math.abs(throttle)*100);$("throttleValue").textContent=(throttle>0?"ACCEL ":throttle<0?"BACK ":"")+throttlePct+"%";$("throttleForward").style.width=(throttle>0?throttle*50:0)+"%";$("throttleReverse").style.width=(throttle<0?-throttle*50:0)+"%";$("steerValue").textContent=Math.round(steer*30)+"°";$("steerPointer").style.left=(50+steer/0.85*46)+"%";
   renderer.render(scene,camera);frame++;game.raf=requestAnimationFrame(animate);
  }
  game={renderer,world,raf:requestAnimationFrame(animate)};
