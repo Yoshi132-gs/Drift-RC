@@ -1,1 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DRIFT RC | Free Run</title>
+<style>
+:root{color-scheme:dark;--bg:#080d13;--panel:#101923;--line:#263646;--cyan:#62e6e0;--muted:#91a4b7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5fb;font-family:Inter,"Noto Sans JP",system-ui,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:1px solid #345064;background:#173042;color:#eafaff;padding:11px 18px;border-radius:8px;font-weight:700}button.primary{background:var(--cyan);color:#071318;border-color:var(--cyan)}button:disabled{opacity:.5;cursor:not-allowed}
+#app{min-height:100vh}.screen{min-height:100vh;display:grid;place-items:center;padding:24px}.panel{width:min(460px,100%);background:linear-gradient(145deg,#14212d,#0d151e);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 22px 70px #0008}
+.logo{font-size:13px;letter-spacing:.28em;color:var(--cyan);font-weight:900}.panel h1{font-size:32px;margin:8px 0 4px}.muted{color:var(--muted);font-size:13px;line-height:1.6}.field{display:grid;gap:7px;margin:15px 0}.field label{font-size:12px;color:#b7c8d6}.field input{background:#09121a;border:1px solid #304252;border-radius:8px;padding:12px;color:white;outline:none}.field input:focus{border-color:var(--cyan)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.error{color:#ff9b9b;min-height:22px;font-size:13px}
+#menu{display:none;max-width:1000px;margin:auto;padding:36px 24px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px}.hero{margin:55px 0 30px}.hero h1{font-size:clamp(38px,7vw,70px);line-height:1;margin:12px 0}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:var(--panel);border:1px solid var(--line);padding:14px 18px;border-radius:10px;min-width:130px}.stat strong{display:block;font-size:22px;color:var(--cyan)}.stat small{color:var(--muted)}
+#game{display:none;position:fixed;inset:0;background:#080d13}#view{width:100%;height:100%;display:block}.hud{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.hud>*{pointer-events:auto}.hudbox{background:#09131bd9;border:1px solid #45607088;border-radius:10px;padding:10px 14px;backdrop-filter:blur(8px)}.speed{font-size:28px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}.hud small{color:#9db2c1}.help{position:absolute;bottom:16px;left:16px;background:#09131bd9;border:1px solid #45607088;border-radius:10px;padding:12px 16px;color:#c4d4df;font-size:12px;line-height:1.8}.help b{color:var(--cyan)}#notice{position:absolute;top:85px;left:50%;transform:translateX(-50%);background:#10212ddd;border:1px solid #4e7580;border-radius:9px;padding:9px 14px;font-size:12px;white-space:nowrap}.hidden{display:none!important}
+@media(max-width:600px){.help{font-size:10px;max-width:calc(100% - 32px)}.hudbox{padding:8px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="auth" class="screen">
+ <div class="panel">
+  <div class="logo">DRIFT RC PROJECT</div><h1>DRIFT RC</h1><p class="muted">小さなマシンで、本格的なドリフト体験へ。</p>
+  <div class="field"><label for="handle">プレイヤーID（@から始まるID）</label><input id="handle" autocomplete="username" placeholder="@your-id_123"></div>
+  <div class="field"><label for="password">パスワード（6文字以上）</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <div class="actions"><button class="primary" id="login">ログイン</button><button id="register">新規登録</button></div>
+  <p id="authError" class="error"></p><p class="muted">Firebase Authenticationを使用します。IDは内部で専用メール形式に変換して認証します。</p>
+ </div>
+</section>
+<section id="menu">
+ <div class="top"><div class="logo">DRIFT RC / GARAGE</div><div><span id="playerName"></span>　<button id="logout">ログアウト</button></div></div>
+ <div class="hero"><div class="logo">FREE RUNNING / BUILD 0.1</div><h1>FIND YOUR<br>DRIFT LINE.</h1><p class="muted">まずはフリー走行。マシンの挙動とコースの感覚をつかもう。</p><button class="primary" id="start">フリー走行を開始 →</button></div>
+ <div class="stats"><div class="stat"><strong id="level">1</strong><small>PLAYER LEVEL</small></div><div class="stat"><strong id="xp">0</strong><small>EXPERIENCE XP</small></div><div class="stat"><strong id="credits">0</strong><small>CREDITS</small></div></div>
+ <p class="muted" style="margin-top:28px">現在は初期テスト版です。車両セッティング、複数路面、報酬システムは今後追加します。</p>
+</section>
+<section id="game">
+ <canvas id="view"></canvas>
+ <div class="hud"><div class="hudbox"><div class="logo">DRIFT RC / FREE RUN</div><small id="sessionUser">DRIVER</small></div><div class="hudbox" style="text-align:right"><div class="speed"><span id="speed">0</span> <small>km/h</small></div><small id="surface">CONCRETE / TEST TRACK</small></div><button id="exitGame">EXIT</button></div>
+ <div id="notice">画面をクリックしてマウス操作を開始</div>
+ <div class="help"><b>操作方法</b><br>マウス上下移動：アクセル／バック（停止位置を維持）<br>A：左強　S：左弱　D：右強　F：右弱<br>マウスを止めると現在の入力を維持。ESCでマウスロック解除。</div>
+</section>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/+esm';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+const firebaseConfig={apiKey:"AIzaSyA79Eo1dja_NGgNFNGrMBlLYC7ih8ScAJs",authDomain:"drift-rc.firebaseapp.com",projectId:"drift-rc",storageBucket:"drift-rc.firebasestorage.app",messagingSenderId:"948458492717",appId:"1:948458492717:web:7e75bbdfdf6f79982bb9a4",measurementId:"G-7W71W67ZV1"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let currentUser=null,playerData=null,game=null;
+function authEmail(handle){return handle.slice(1).toLowerCase()+"@players.drift-rc.invalid"}
+function validHandle(v){return /^@[a-zA-Z0-9_-]{3,24}$/.test(v)}
+async function saveProfile(user,handle,isNew=false){
+ const ref=doc(db,"players",user.uid),snap=await getDoc(ref);
+ if(!snap.exists()||isNew)await setDoc(ref,{handle,level:1,xp:0,credits:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+ const fresh=await getDoc(ref);return fresh.data();
+}
+async function authenticate(mode){
+ const handle=$("handle").value.trim(),password=$("password").value;
+ $("authError").textContent="";
+ if(!validHandle(handle)){$("authError").textContent="IDは @ の後に英数字・_・- を4〜25文字で入力してください。";return}
+ if(password.length<6){$("authError").textContent="パスワードは6文字以上にしてください。";return}
+ $("login").disabled=$("register").disabled=true;
+ try{
+  const email=authEmail(handle);
+  const result=mode==="register"?await createUserWithEmailAndPassword(auth,email,password):await signInWithEmailAndPassword(auth,email,password);
+  currentUser=result.user;playerData=await saveProfile(currentUser,handle,mode==="register");showMenu();
+ }catch(e){const messages={"auth/email-already-in-use":"このIDはすでに登録されています。","auth/invalid-credential":"IDまたはパスワードが違います。","auth/weak-password":"パスワードを強くしてください。","auth/network-request-failed":"ネットワーク接続を確認してください。"};$("authError").textContent=messages[e.code]||"認証に失敗しました: "+e.message}
+ finally{$("login").disabled=$("register").disabled=false}
+}
+$("login").onclick=()=>authenticate("login");$("register").onclick=()=>authenticate("register");
+onAuthStateChanged(auth,async user=>{if(user){currentUser=user;try{playerData=await saveProfile(user,"@player");showMenu()}catch(e){$("authError").textContent="プレイヤーデータを読み込めません。Firestoreルールを確認してください。"}}});
+function showMenu(){
+ $("auth").style.display="none";$("game").style.display="none";$("menu").style.display="block";
+ $("playerName").textContent=playerData?.handle||"PLAYER";$("sessionUser").textContent=playerData?.handle||"DRIVER";
+ $("level").textContent=playerData?.level||1;$("xp").textContent=playerData?.xp||0;$("credits").textContent=playerData?.credits||0;
+}
+$("logout").onclick=async()=>{await signOut(auth);currentUser=null;playerData=null;$("menu").style.display="none";$("auth").style.display="grid"};
+$("start").onclick=async()=>{if(!currentUser)return;try{await startGame()}catch(e){alert("ゲームの初期化に失敗しました: "+e.message)}};
+$("exitGame").onclick=()=>{if(game){game.renderer.dispose();game=null}$("game").style.display="none";$("menu").style.display="block"};
+
+async function startGame(){
+ $("menu").style.display="none";$("game").style.display="block";
+ await RAPIER.init();
+ const canvas=$("view"),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab5c2);scene.fog=new THREE.Fog(0x9ab5c2,55,130);
+ const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,250);
+ scene.add(new THREE.HemisphereLight(0xe5f5ff,0x53604c,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-18,28,12);sun.castShadow=true;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ // Oval practice surface
+ const outer=new THREE.Shape();outer.absellipse(0,0,23,15,0,Math.PI*2,false,0);
+ const hole=new THREE.Path();hole.absellipse(0,0,14,7,0,Math.PI*2,true,0);outer.holes.push(hole);
+ const road=new THREE.Mesh(new THREE.ShapeGeometry(outer,96),new THREE.MeshStandardMaterial({color:0x414b53,roughness:.92,side:THREE.DoubleSide}));road.rotation.x=-Math.PI/2;road.position.y=.005;road.receiveShadow=true;scene.add(road);
+ const lineMat=new THREE.MeshBasicMaterial({color:0xe5e8d9});
+ for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.05),lineMat);dash.position.set(Math.cos(a)*18.5,.04,Math.sin(a)*10.8);dash.rotation.y=-a;scene.add(dash)}
+ const barrierMat=new THREE.MeshStandardMaterial({color:0xe7e8e1,roughness:.8});
+ function barrier(x,z,sx,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,.55,sz),barrierMat);m.position.set(x,.28,z);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+ for(let i=0;i<48;i++){let a=i/48*Math.PI*2;barrier(Math.cos(a)*23,Math.sin(a)*15,1.2,.38)}
+ const world=new RAPIER.World({x:0,y:0,z:0});world.timestep=1/60;
+ const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.18).setAngularDamping(1.2).setCanSleep(false));
+ world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
+ const car=new THREE.Group();scene.add(car);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.92,.34,1.62),new THREE.MeshStandardMaterial({color:0x16b9c2,metalness:.35,roughness:.32}));body.position.y=.28;body.castShadow=true;car.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(.7,.32,.72),new THREE.MeshStandardMaterial({color:0x152b3b,metalness:.2,roughness:.2}));cabin.position.set(0,.58,-.12);cabin.castShadow=true;car.add(cabin);
+ const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.05,.07,.18),new THREE.MeshStandardMaterial({color:0x111820}));spoiler.position.set(0,.48,-.72);car.add(spoiler);
+ const wheelGeo=new THREE.CylinderGeometry(.19,.19,.13,16),wheelMat=new THREE.MeshStandardMaterial({color:0x101317,roughness:.9});
+ const wheels=[];for(const x of [-.51,.51])for(const z of [-.53,.53]){const w=new THREE.Mesh(wheelGeo,wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,.13,z);w.castShadow=true;car.add(w);wheels.push(w)}
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(.12,.3,12),new THREE.MeshBasicMaterial({color:0xffd56a}));cone.rotation.x=Math.PI/2;cone.position.set(0,.28,.9);car.add(cone);
+ let throttle=0,steerTarget=0,steer=0,mouseLocked=false,lastTime=0,frame=0;
+ const keys=new Set();
+ const onKey=e=>{if(["KeyA","KeyS","KeyD","KeyF"].includes(e.code)){e.preventDefault();keys.add(e.code)}};
+ const onUp=e=>keys.delete(e.code);
+ const onMouse=e=>{if(document.pointerLockElement===canvas){throttle=THREE.MathUtils.clamp(throttle-e.movementY*.0018,-1,1)}};
+ const onLock=()=>{mouseLocked=document.pointerLockElement===canvas;$("notice").classList.toggle("hidden",mouseLocked)};
+ canvas.addEventListener("click",()=>canvas.requestPointerLock());document.addEventListener("mousemove",onMouse);document.addEventListener("pointerlockchange",onLock);document.addEventListener("keydown",onKey);document.addEventListener("keyup",onUp);
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+ addEventListener("resize",resize);
+ // Fixed trackside camera position; only its viewing direction follows the car.
+ const fixedCamera=new THREE.Vector3(0,12,24);
+ function animate(t){
+  if(!game)return;const dt=Math.min((t-lastTime)/1000||1/60,.033);lastTime=t;
+  steerTarget=keys.has("KeyA")?-.85:keys.has("KeyS")?-.38:keys.has("KeyD")?.85:keys.has("KeyF")?.38:0;
+  steer=THREE.MathUtils.damp(steer,steerTarget,4.8,dt);
+  const rot=rb.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);
+  const lv=rb.linvel(),vel=new THREE.Vector3(lv.x,lv.y,lv.z),long=vel.dot(forward),side=vel.dot(right);
+  const power=throttle>=0?17:12;
+  rb.applyImpulse({x:forward.x*throttle*power*dt,y:0,z:forward.z*throttle*power*dt},true);
+  const lateral=-side*1.9;rb.applyImpulse({x:right.x*lateral*dt,y:0,z:right.z*lateral*dt},true);
+  const yawRate=steer*THREE.MathUtils.clamp(Math.abs(long)/4,0,1.7);
+  rb.applyTorqueImpulse({x:0,y:yawRate*1.7*dt,z:0},true);
+  world.step();
+  const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.35,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
+  // Wheels rotate with speed; front wheels steer visually.
+  for(let i=0;i<wheels.length;i++){wheels[i].rotation.x+=long*dt*2.4;if(i<2)wheels[i].rotation.y=steer*.42}
+  const target=new THREE.Vector3(p.x,0,p.z);camera.position.copy(fixedCamera);camera.lookAt(target.x,target.y+.35,target.z);
+  $("speed").textContent=Math.round(Math.abs(long)*3.6);
+  renderer.render(scene,camera);frame++;game.raf=requestAnimationFrame(animate);
+ }
+ game={renderer,world,raf:requestAnimationFrame(animate)};
+}
+</script>
+</body>
+</html>
