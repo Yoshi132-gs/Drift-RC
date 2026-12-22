@@ -98,10 +98,10 @@ async function startGame(){
  const road=new THREE.Mesh(new THREE.ShapeGeometry(outer,96),new THREE.MeshStandardMaterial({color:0x414b53,roughness:.92,side:THREE.DoubleSide}));road.rotation.x=-Math.PI/2;road.position.y=.005;road.receiveShadow=true;scene.add(road);
  const lineMat=new THREE.MeshBasicMaterial({color:0xe5e8d9});
  for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.05),lineMat);dash.position.set(Math.cos(a)*18.5,.04,Math.sin(a)*10.8);dash.rotation.y=-a;scene.add(dash)}
+ const world=new RAPIER.World({x:0,y:0,z:0});world.timestep=1/60;
  const barrierMat=new THREE.MeshStandardMaterial({color:0xe7e8e1,roughness:.8});
  function barrier(x,z,sx,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,.55,sz),barrierMat);m.position.set(x,.28,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.28,z));world.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,.275,sz/2).setFriction(.85).setRestitution(.12),wallBody)}
  for(let i=0;i<48;i++){let a=i/48*Math.PI*2;barrier(Math.cos(a)*23,Math.sin(a)*15,1.2,.38)}
- const world=new RAPIER.World({x:0,y:0,z:0});world.timestep=1/60;
  const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.18).setAngularDamping(1.2).setCanSleep(false));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
  const car=new THREE.Group();scene.add(car);
