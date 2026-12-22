@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DRIFT RC v1.0.3</title>
+<title>DRIFT RC v1.0.4</title>
 <style>
 :root{color-scheme:dark;--bg:#080d13;--panel:#101923;--line:#263646;--cyan:#62e6e0;--muted:#91a4b7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5fb;font-family:Inter,"Noto Sans JP",system-ui,sans-serif}
@@ -94,16 +94,59 @@ async function startGame(){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
  const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=1/60;
  const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.22,0));world.createCollider(RAPIER.ColliderDesc.cuboid(90,.1,90).setFriction(1.1),floorBody);
- // Oval practice surface
- const outer=new THREE.Shape();outer.absellipse(0,0,23,15,0,Math.PI*2,false,0);
- const hole=new THREE.Path();hole.absellipse(0,0,14,7,0,Math.PI*2,true,0);outer.holes.push(hole);
- const road=new THREE.Mesh(new THREE.ShapeGeometry(outer,96),new THREE.MeshStandardMaterial({color:0x414b53,roughness:.92,side:THREE.DoubleSide}));road.rotation.x=-Math.PI/2;road.position.y=.005;road.receiveShadow=true;scene.add(road);
- const lineMat=new THREE.MeshBasicMaterial({color:0xe5e8d9});
- for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.05),lineMat);dash.position.set(Math.cos(a)*18.5,.04,Math.sin(a)*10.8);dash.rotation.y=-a;scene.add(dash)}
- const barrierMat=new THREE.MeshStandardMaterial({color:0xe7e8e1,roughness:.8});
- function barrier(x,z,length,yaw){const m=new THREE.Mesh(new THREE.BoxGeometry(length,1.02,.48),barrierMat);m.position.set(x,.39,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.39,z).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,.51,.24).setFriction(1.1).setRestitution(0),wallBody)}
- // Tangential wall segments overlap slightly to avoid gaps around the oval.
- for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=23*Math.cos(a),z=15*Math.sin(a);const tx=-23*Math.sin(a),tz=15*Math.cos(a);const yaw=Math.atan2(-tz,tx);barrier(x,z,2.65,yaw)}
+ // Reference-inspired compact winding course (300 x 200 cm layout, 50 cm lane).
+ const blueBase=new THREE.Mesh(new THREE.PlaneGeometry(34,24),new THREE.MeshStandardMaterial({color:0x559bd0,roughness:1}));
+ blueBase.rotation.x=-Math.PI/2;blueBase.position.y=-.105;blueBase.receiveShadow=true;scene.add(blueBase);
+ const grass=new THREE.Mesh(new THREE.PlaneGeometry(32,22),new THREE.MeshStandardMaterial({color:0xa4c98d,roughness:1}));
+ grass.rotation.x=-Math.PI/2;grass.position.y=-.075;grass.receiveShadow=true;scene.add(grass);
+ const coursePoints=[
+  [-4.45,0,0],[0,0,0],[2.2,0,-.15],[4.9,0,-2.8],[5,0,-6],
+  [9.85,0,-9.75],[14.9,0,-6],[14.9,0,1.55],[9.85,0,4.95],
+  [5,0,5],[-5,0,5],[-9.95,0,1.55],[-9.95,0,-1.7],[-5,0,-5],
+  [-.45,0,-5]
+ ].map(p=>new THREE.Vector3(...p));
+ const courseCurve=new THREE.CatmullRomCurve3(coursePoints,false,"catmullrom",.18);
+ const laneWidth=5,halfLane=laneWidth/2,segments=260;
+ const centers=courseCurve.getPoints(segments);
+ function offsetPoints(sign){
+  return centers.map((p,i)=>{
+   const before=centers[Math.max(0,i-1)],after=centers[Math.min(centers.length-1,i+1)];
+   const dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
+   return new THREE.Vector3(p.x-sign*dz/len*halfLane,.035,p.z+sign*dx/len*halfLane);
+  });
+ }
+ const edgeA=offsetPoints(1),edgeB=offsetPoints(-1);
+ const vertices=[],indices=[];
+ for(let i=0;i<centers.length;i++){
+  vertices.push(edgeA[i].x,.018,edgeA[i].z,edgeB[i].x,.018,edgeB[i].z);
+  if(i<centers.length-1){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}
+ }
+ const roadGeometry=new THREE.BufferGeometry();
+ roadGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));roadGeometry.setIndex(indices);roadGeometry.computeVertexNormals();
+ const road=new THREE.Mesh(roadGeometry,new THREE.MeshStandardMaterial({color:0x9fc58a,roughness:1,side:THREE.DoubleSide}));
+ road.receiveShadow=true;scene.add(road);
+ const edgeMat=new THREE.MeshStandardMaterial({color:0xf3f0df,roughness:.85});
+ const edgeCurveA=new THREE.CatmullRomCurve3(edgeA),edgeCurveB=new THREE.CatmullRomCurve3(edgeB);
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(edgeCurveA,segments,.045,6,false),edgeMat));
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(edgeCurveB,segments,.045,6,false),edgeMat));
+ const railMat=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.8});
+ function buildRail(points){
+  for(let i=0;i<points.length-1;i++){
+   const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+   if(len<.05)continue;
+   const yaw=Math.atan2(-dz,dx),midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2;
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(len+.035,.28,.14),railMat);
+   mesh.position.set(midX,.14,midZ);mesh.rotation.y=yaw;mesh.castShadow=true;scene.add(mesh);
+   const body=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(midX,.14,midZ).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));
+   world.createCollider(RAPIER.ColliderDesc.cuboid((len+.035)/2,.14,.07).setFriction(.9).setRestitution(0),body);
+  }
+ }
+ buildRail(edgeA);buildRail(edgeB);
+ const markerMat=new THREE.MeshStandardMaterial({color:0xffe500,roughness:.45,metalness:.05});
+ for(const p of [coursePoints[0],coursePoints[coursePoints.length-1]]){
+  const marker=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.12,24),markerMat);
+  marker.position.set(p.x,.11,p.z);marker.castShadow=true;scene.add(marker);
+ }
  const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.10,0).setLinearDamping(.12).setAngularDamping(1.15).setCanSleep(false).setCcdEnabled(true));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
  const car=new THREE.Group();scene.add(car);
