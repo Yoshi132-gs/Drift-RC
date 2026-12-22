@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DRIFT RC v1.0.2</title>
+<title>DRIFT RC v1.0.3</title>
 <style>
 :root{color-scheme:dark;--bg:#080d13;--panel:#101923;--line:#263646;--cyan:#62e6e0;--muted:#91a4b7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5fb;font-family:Inter,"Noto Sans JP",system-ui,sans-serif}
@@ -104,7 +104,7 @@ async function startGame(){
  function barrier(x,z,length,yaw){const m=new THREE.Mesh(new THREE.BoxGeometry(length,1.02,.48),barrierMat);m.position.set(x,.39,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.39,z).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,.51,.24).setFriction(1.1).setRestitution(0),wallBody)}
  // Tangential wall segments overlap slightly to avoid gaps around the oval.
  for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=23*Math.cos(a),z=15*Math.sin(a);const tx=-23*Math.sin(a),tz=15*Math.cos(a);const yaw=Math.atan2(-tz,tx);barrier(x,z,2.65,yaw)}
- const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.32).setAngularDamping(2.2).setCanSleep(false).setCcdEnabled(true));
+ const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.10,0).setLinearDamping(.12).setAngularDamping(1.15).setCanSleep(false).setCcdEnabled(true));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
  const car=new THREE.Group();scene.add(car);
  const body=new THREE.Mesh(new THREE.BoxGeometry(.92,.34,1.62),new THREE.MeshStandardMaterial({color:0x16b9c2,metalness:.35,roughness:.32}));body.position.y=.28;body.castShadow=true;car.add(body);
@@ -130,18 +130,18 @@ async function startGame(){
   steer=THREE.MathUtils.damp(steer,steerTarget,4.8,dt);
   const rot=rb.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);
   const lv=rb.linvel(),vel=new THREE.Vector3(lv.x,lv.y,lv.z),long=vel.dot(forward),side=vel.dot(right);
-  const power=throttle>=0?17:12;
+  const power=throttle>=0?27:19;
   rb.applyImpulse({x:forward.x*throttle*power*dt,y:0,z:forward.z*throttle*power*dt},true);
-  const lateral=-side*1.9;rb.applyImpulse({x:right.x*lateral*dt,y:0,z:right.z*lateral*dt},true);
-  const yawRate=-steer*THREE.MathUtils.clamp(Math.abs(long)/4,0,1.7);
-  rb.applyTorqueImpulse({x:0,y:yawRate*1.7*dt,z:0},true);
+  const lateral=-side*1.05;rb.applyImpulse({x:right.x*lateral*dt,y:0,z:right.z*lateral*dt},true);
+  const yawRate=-steer*THREE.MathUtils.clamp(Math.abs(long)/3.2,0,2.0);
+  rb.applyTorqueImpulse({x:0,y:yawRate*2.35*dt,z:0},true);
   world.step();
-  const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.28,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
+  const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.16,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
   // Wheels rotate with speed; front wheels steer visually.
-  for(let i=0;i<wheels.length;i++){wheels[i].rotation.x+=long*dt*2.4;if(i<2)wheels[i].rotation.y=steer*.42}
+  for(let i=0;i<wheels.length;i++){wheels[i].rotation.x+=long*dt*2.4;if(i<2)wheels[i].rotation.y=steer*.62}
   const target=new THREE.Vector3(p.x,0,p.z);camera.position.copy(fixedCamera);camera.lookAt(target.x,target.y+.35,target.z);
   $("speed").textContent=Math.round(Math.abs(long)*3.6);
-  const throttlePct=Math.round(Math.abs(throttle)*100);$("throttleValue").textContent=(throttle>0?"ACCEL ":throttle<0?"BACK ":"")+throttlePct+"%";$("throttleForward").style.width=(throttle>0?throttle*50:0)+"%";$("throttleReverse").style.width=(throttle<0?-throttle*50:0)+"%";$("steerValue").textContent=Math.round(steer*30)+"°";$("steerPointer").style.left=(50+steer/0.85*46)+"%";
+  const throttlePct=Math.round(Math.abs(throttle)*100);$("throttleValue").textContent=(throttle>0?"ACCEL ":throttle<0?"BACK ":"")+throttlePct+"%";$("throttleForward").style.width=(throttle>0?throttle*50:0)+"%";$("throttleReverse").style.width=(throttle<0?-throttle*50:0)+"%";$("steerValue").textContent=Math.round(steer*40)+"°";$("steerPointer").style.left=(50+steer/0.85*46)+"%";
   renderer.render(scene,camera);frame++;game.raf=requestAnimationFrame(animate);
  }
  game={renderer,world,raf:requestAnimationFrame(animate)};
