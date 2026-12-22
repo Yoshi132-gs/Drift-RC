@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DRIFT RC | Free Run</title>
+<title>DRIFT RC | Free Run v1.0.1</title>
 <style>
 :root{color-scheme:dark;--bg:#080d13;--panel:#101923;--line:#263646;--cyan:#62e6e0;--muted:#91a4b7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5fb;font-family:Inter,"Noto Sans JP",system-ui,sans-serif}
@@ -91,19 +91,19 @@ async function startGame(){
  const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,250);
  scene.add(new THREE.HemisphereLight(0xe5f5ff,0x53604c,2));
  const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-18,28,12);sun.castShadow=true;scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x52604d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);\n const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.22,0));world.createCollider(RAPIER.ColliderDesc.cuboid(90,.1,90).setFriction(1.1),floorBody);
  // Oval practice surface
  const outer=new THREE.Shape();outer.absellipse(0,0,23,15,0,Math.PI*2,false,0);
  const hole=new THREE.Path();hole.absellipse(0,0,14,7,0,Math.PI*2,true,0);outer.holes.push(hole);
  const road=new THREE.Mesh(new THREE.ShapeGeometry(outer,96),new THREE.MeshStandardMaterial({color:0x414b53,roughness:.92,side:THREE.DoubleSide}));road.rotation.x=-Math.PI/2;road.position.y=.005;road.receiveShadow=true;scene.add(road);
  const lineMat=new THREE.MeshBasicMaterial({color:0xe5e8d9});
  for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,1.05),lineMat);dash.position.set(Math.cos(a)*18.5,.04,Math.sin(a)*10.8);dash.rotation.y=-a;scene.add(dash)}
- const world=new RAPIER.World({x:0,y:0,z:0});world.timestep=1/60;
+ const world=new RAPIER.World({x:0,y:-9.81,z:0});world.timestep=1/60;
  const barrierMat=new THREE.MeshStandardMaterial({color:0xe7e8e1,roughness:.8});
- function barrier(x,z,length,yaw){const m=new THREE.Mesh(new THREE.BoxGeometry(length,.62,.48),barrierMat);m.position.set(x,.31,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.31,z).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,.31,.24).setFriction(1.05).setRestitution(.02),wallBody)}
+ function barrier(x,z,length,yaw){const m=new THREE.Mesh(new THREE.BoxGeometry(length,1.02,.48),barrierMat);m.position.set(x,.39,z);m.rotation.y=yaw;m.castShadow=true;m.receiveShadow=true;scene.add(m);const wallBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,.39,z).setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}));world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,.51,.24).setFriction(1.1).setRestitution(0),wallBody)}
  // Tangential wall segments overlap slightly to avoid gaps around the oval.
  for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=23*Math.cos(a),z=15*Math.sin(a);const tx=-23*Math.sin(a),tz=15*Math.cos(a);const yaw=Math.atan2(-tz,tx);barrier(x,z,2.65,yaw)}
- const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.18).setAngularDamping(1.2).setCanSleep(false));
+ const rb=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.65,0).setLinearDamping(.32).setAngularDamping(2.2).setCanSleep(false).setCcdEnabled(true));
  world.createCollider(RAPIER.ColliderDesc.cuboid(.48,.22,.82).setMass(1.15),rb);
  const car=new THREE.Group();scene.add(car);
  const body=new THREE.Mesh(new THREE.BoxGeometry(.92,.34,1.62),new THREE.MeshStandardMaterial({color:0x16b9c2,metalness:.35,roughness:.32}));body.position.y=.28;body.castShadow=true;car.add(body);
@@ -135,7 +135,7 @@ async function startGame(){
   const yawRate=-steer*THREE.MathUtils.clamp(Math.abs(long)/4,0,1.7);
   rb.applyTorqueImpulse({x:0,y:yawRate*1.7*dt,z:0},true);
   world.step();
-  const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.35,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
+  const p=rb.translation(),r=rb.rotation();car.position.set(p.x,p.y-.28,p.z);car.quaternion.set(r.x,r.y,r.z,r.w);
   // Wheels rotate with speed; front wheels steer visually.
   for(let i=0;i<wheels.length;i++){wheels[i].rotation.x+=long*dt*2.4;if(i<2)wheels[i].rotation.y=steer*.42}
   const target=new THREE.Vector3(p.x,0,p.z);camera.position.copy(fixedCamera);camera.lookAt(target.x,target.y+.35,target.z);
